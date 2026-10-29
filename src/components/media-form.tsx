@@ -30,6 +30,8 @@ export default function MediaForm({ editing, onDone, boxes, role }: MediaFormPro
   const [sourceRow, setSourceRow] = useState("");
   const [photoFilename, setPhotoFilename] = useState("");
   const [photos, setPhotos] = useState<PendingPhoto[]>([]);
+  const [removedPhotoIds, setRemovedPhotoIds] = useState<string[]>([]);
+  const [removingPhotoId, setRemovingPhotoId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const router = useRouter();
@@ -50,6 +52,7 @@ export default function MediaForm({ editing, onDone, boxes, role }: MediaFormPro
       setSourceRow(editing.source_row?.toString() ?? "");
       setPhotoFilename(editing.photo_filename ?? "");
       setPhotos([]);
+      setRemovedPhotoIds([]);
     }
   }, [editing]);
 
@@ -66,7 +69,34 @@ export default function MediaForm({ editing, onDone, boxes, role }: MediaFormPro
     setSourceRow("");
     setPhotoFilename("");
     setPhotos([]);
+    setRemovedPhotoIds([]);
     onDone();
+  }
+
+  async function handleRemoveCoverPhoto(photo: Media["photos"][number]) {
+    if (!editing || !confirm("Remove this cover art from the record?")) return;
+
+    setRemovingPhotoId(photo.id);
+    const { error: deleteError } = await supabase
+      .from("media_photos")
+      .delete()
+      .eq("id", photo.id);
+
+    if (deleteError) {
+      alert("Cover art removal failed: " + deleteError.message);
+      setRemovingPhotoId(null);
+      return;
+    }
+
+    setRemovedPhotoIds((current) => [...current, photo.id]);
+    const { error: storageError } = await supabase.storage
+      .from("media-photos")
+      .remove([photo.storage_path]);
+    if (storageError) {
+      alert("Cover art was removed from the record, but its stored file could not be deleted: " + storageError.message);
+    }
+    setRemovingPhotoId(null);
+    router.refresh();
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -339,6 +369,35 @@ export default function MediaForm({ editing, onDone, boxes, role }: MediaFormPro
 
         <PhotoUpload photos={photos} onChange={setPhotos} />
 
+        {editing && role === "admin" && editing.photos.some(
+          (photo) => photo.photo_type === "cover" && !removedPhotoIds.includes(photo.id)
+        ) && (
+          <div className="mb-4">
+            <p className="block mb-1.5 text-sm font-semibold text-white/80">Uploaded Cover Art</p>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              {editing.photos
+                .filter((photo) => photo.photo_type === "cover" && !removedPhotoIds.includes(photo.id))
+                .map((photo) => (
+                  <div key={photo.id} className="relative">
+                    <img
+                      src={photo.url}
+                      alt={`Cover art for ${editing.title}`}
+                      className="w-full h-28 object-cover rounded border border-white/20"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveCoverPhoto(photo)}
+                      disabled={removingPhotoId === photo.id || saving}
+                      className="w-full mt-1 bg-red-500/90 text-white py-1.5 rounded text-xs font-semibold hover:bg-red-600 disabled:opacity-50"
+                    >
+                      {removingPhotoId === photo.id ? "Removing..." : "Remove cover art"}
+                    </button>
+                  </div>
+                ))}
+            </div>
+          </div>
+        )}
+
         <div className="mb-4">
           <label className="block mb-1.5 text-sm font-semibold text-white/80">
             Hard Drive Photo Filename
@@ -350,6 +409,15 @@ export default function MediaForm({ editing, onDone, boxes, role }: MediaFormPro
             placeholder="e.g. IMG_8302.jpeg"
             className="w-full p-2.5 bg-white/90 border-2 border-white/30 rounded-md text-sm text-gray-900 focus:outline-none focus:border-bc-gold"
           />
+          {role === "admin" && photoFilename && (
+            <button
+              type="button"
+              onClick={() => setPhotoFilename("")}
+              className="mt-2 text-xs font-semibold text-red-300 hover:text-red-200"
+            >
+              Remove imported cover art
+            </button>
+          )}
         </div>
 
         <div className="grid grid-cols-2 gap-2.5 mt-6">

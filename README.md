@@ -38,18 +38,36 @@ On Windows, use `python -m venv .venv` and activate it in PowerShell with `.venv
 1. Sign in or create an account at [Discogs](https://www.discogs.com/).
 2. Open account settings, choose **Developers**, and generate a personal access token.
 
-In the terminal you will use to run the decoder, set the two values. Replace the placeholders with your own credentials:
+You can configure the credentials in VS Code or set the `GEMINI_API_KEY` and `DISCOGS_TOKEN` environment variables in a terminal. To use VS Code:
 
-```bash
-export GEMINI_API_KEY='your-gemini-api-key'
-export DISCOGS_TOKEN='your-discogs-personal-token'
+1. Open the repository in VS Code and install the Python and Python Debugger extensions if prompted.
+2. Create a file named `.env` in the repository root and add your values:
+
+```env
+GEMINI_API_KEY=your-gemini-api-key
+DISCOGS_TOKEN=your-discogs-personal-token
 ```
 
-In Windows PowerShell, use `$env:GEMINI_API_KEY = 'your-gemini-api-key'` and `$env:DISCOGS_TOKEN = 'your-discogs-personal-token'` instead. Set these variables again in each new terminal session. The decoder does not automatically read the website's `.env.local` file.
+3. Create `.vscode/launch.json` with the configuration below, or add this configuration to the `configurations` list if the file already exists. The repository's Git settings exclude `.env`.
 
-Keep both credentials private: do not commit them, share them in screenshots, or send them to others. Shells may save commands containing secrets in their history, so use your shell's private input or history controls as appropriate. Revoke and replace any exposed credential.
+```json
+{
+	"version": "0.2.0",
+	"configurations": [
+		{
+			"name": "Decode records",
+			"type": "debugpy",
+			"request": "launch",
+			"program": "${workspaceFolder}/wzbc_records/radio/decode_record.py",
+			"cwd": "${workspaceFolder}",
+			"envFile": "${workspaceFolder}/.env",
+			"console": "integratedTerminal"
+		}
+	]
+}
+```
 
-Before publishing or displaying Discogs-derived data, review the [Discogs API terms](https://support.discogs.com/hc/en-us/articles/360009334593-API-Terms-of-Use), including attribution and links. The decoder currently discards the Discogs release URL, so this workflow does not automatically provide the release links described in those terms.
+VS Code loads `.env` when using this debugger configuration. When running directly in a terminal instead, set the environment variables there; the decoder does not load `.env` itself.
 
 ### 3. Configure the decoder and add photos
 
@@ -66,7 +84,7 @@ To change the default input or output location, edit `IMAGE_FOLDER` or `OUTPUT_E
 
 ### 4. Run the decoder and review the spreadsheet
 
-With the Python environment activated, credentials set, and photos in the input folder, run this from the repository root:
+With your credentials set and photos in the input folder, choose the Python environment created in step 1 in VS Code, open **Run and Debug**, select **Decode records**, and start it. Alternatively, with the Python environment activated and credentials set in your terminal, run this from the repository root:
 
 ```bash
 python wzbc_records/radio/decode_record.py
@@ -90,14 +108,12 @@ Review every row and correct errors before importing. Gemini can misread photos,
 
 To deliberately reprocess the current input folder, run `RERUN_EXISTING_ONCE=1 python wzbc_records/radio/decode_record.py` on macOS/Linux. In PowerShell, set `$env:RERUN_EXISTING_ONCE = '1'`, run the usual command, then remove it with `Remove-Item Env:RERUN_EXISTING_ONCE`. Reprocessing replaces matching rows and can overwrite manual corrections.
 
-### 5. Import the spreadsheet and make photos available
+### 5. Import the spreadsheet
 
 1. Sign in to the website as an admin and open **Bulk Operations** at `/admin/bulk`.
 2. Select **Import**, choose the box, and check **This sheet has no header row** before selecting the spreadsheet.
 3. Upload `records.xlsx` and map columns 1-7 to `photo_filename`, `artist`, `title`, `year`, `genres`, `condition`, and `notes`, respectively. Choose the default media type, normally vinyl.
 4. Review the preview and invalid rows, then import. Rows without an artist, title, or valid media type are skipped; `Very Good` is mapped to `good`.
-
-Importing adds database records but does not sync later spreadsheet edits or upload photos. Reimporting a workbook can create duplicates. To display the photos, either use the website's photo upload controls separately or ask the photo-hosting administrator to upload the images to the website's configured public photo host using the exact spreadsheet filenames. The app uses `NEXT_PUBLIC_PHOTO_BASE_URL` plus the filename to find externally hosted images; the setting must already point to that host or be configured by the website administrator. A filename alone is not an uploaded image.
 
 ### Troubleshooting
 

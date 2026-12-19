@@ -1,5 +1,17 @@
 import type { NextConfig } from "next";
 
+function getImageSourceOrigin(baseUrl: string | undefined): string {
+  if (!baseUrl) return "";
+
+  try {
+    return new URL(baseUrl).origin;
+  } catch {
+    return "";
+  }
+}
+
+const photoImageSource = getImageSourceOrigin(process.env.NEXT_PUBLIC_PHOTO_BASE_URL);
+
 const nextConfig: NextConfig = {
   headers: async () => [
     {
@@ -17,7 +29,7 @@ const nextConfig: NextConfig = {
           value: [
             "default-src 'self'",
             `connect-src 'self' ${process.env.NEXT_PUBLIC_SUPABASE_URL} https://*.supabase.co`,
-            `img-src 'self' ${process.env.NEXT_PUBLIC_SUPABASE_URL} https://*.supabase.co ${process.env.NEXT_PUBLIC_PHOTO_BASE_URL ?? ""} blob: data:`,
+            `img-src 'self' ${process.env.NEXT_PUBLIC_SUPABASE_URL} https://*.supabase.co ${photoImageSource} blob: data:`,
             "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
             "style-src 'self' 'unsafe-inline'",
             "frame-ancestors 'none'",

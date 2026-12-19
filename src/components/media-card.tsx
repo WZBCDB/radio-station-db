@@ -4,7 +4,7 @@ import type { Media, Box } from "@/lib/types";
 import BoxDots from "@/components/box-dots";
 import GenreTag from "@/components/genre-tag";
 import { boxToColors } from "@/lib/box-colors";
-import { getPhotoUrls, loadNextPhotoUrl, swapJpgJpeg } from "@/lib/photo-url";
+import { getPhotoUrls, loadNextPhotoUrl } from "@/lib/photo-url";
 
 const TYPE_LABELS: Record<string, string> = {
   vinyl: "Vinyl",
@@ -46,17 +46,7 @@ export default function MediaCard({
           onError={(e) => {
             const img = e.currentTarget;
             if (loadNextPhotoUrl(img, photoUrls)) return;
-            if (img.dataset.extensionFallbackTried) {
-              img.style.display = "none";
-              return;
-            }
-            const alt = swapJpgJpeg(img.src);
-            if (alt) {
-              img.dataset.extensionFallbackTried = "1";
-              img.src = alt;
-            } else {
-              img.style.display = "none";
-            }
+            img.style.display = "none";
           }}
         />
       ) : (

@@ -6,7 +6,7 @@ import BoxDots from "@/components/box-dots";
 import GenreTag from "@/components/genre-tag";
 import { createClient } from "@/lib/supabase/client";
 import { boxToColors } from "@/lib/box-colors";
-import { getPhotoUrls, loadNextPhotoUrl, swapJpgJpeg } from "@/lib/photo-url";
+import { getPhotoUrls, loadNextPhotoUrl } from "@/lib/photo-url";
 
 const TYPE_LABELS: Record<string, string> = {
   vinyl: "Vinyl Record",
@@ -120,17 +120,7 @@ export default function DetailModal({ item, onClose, boxes }: DetailModalProps) 
                     onError={(e) => {
                       const img = e.currentTarget;
                       if (loadNextPhotoUrl(img, externalPhotoUrls)) return;
-                      if (img.dataset.extensionFallbackTried) {
-                        img.style.display = "none";
-                        return;
-                      }
-                      const alt = swapJpgJpeg(img.src);
-                      if (alt) {
-                        img.dataset.extensionFallbackTried = "1";
-                        img.src = alt;
-                      } else {
-                        img.style.display = "none";
-                      }
+                      img.style.display = "none";
                     }}
                   />
                 </div>

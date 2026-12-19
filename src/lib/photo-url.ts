@@ -9,17 +9,20 @@ export function getPhotoUrl(filename: string | null | undefined): string | null 
 export function getPhotoUrls(filename: string | null | undefined): string[] {
   if (!filename) return [];
 
-  const storagePath = encodeStoragePath(filename);
-  const urls: string[] = [];
-  if (PHOTO_BASE_URL) {
-    urls.push(`${PHOTO_BASE_URL.replace(/\/$/, "")}/${storagePath}`);
-  }
-  if (SUPABASE_URL) {
-    urls.push(
-      `${SUPABASE_URL.replace(/\/$/, "")}/storage/v1/object/public/media-photos/${storagePath}`
-    );
-  }
-  return urls;
+  const paths = [filename];
+  const alternatePath = swapJpgJpeg(filename);
+  if (alternatePath) paths.push(alternatePath);
+
+  const bases = [
+    PHOTO_BASE_URL ? PHOTO_BASE_URL.replace(/\/$/, "") : "",
+    SUPABASE_URL
+      ? `${SUPABASE_URL.replace(/\/$/, "")}/storage/v1/object/public/media-photos`
+      : "",
+  ].filter(Boolean);
+
+  return bases.flatMap((base) =>
+    paths.map((path) => `${base}/${encodeStoragePath(path)}`)
+  );
 }
 
 function encodeStoragePath(path: string): string {
@@ -43,8 +46,8 @@ export function loadNextPhotoUrl(image: HTMLImageElement, urls: string[]): boole
 
 // Source spreadsheets aren't consistent about .jpg vs .jpeg for the same photo;
 // swap the extension so callers can retry the alternate spelling on load failure.
-export function swapJpgJpeg(url: string): string | null {
-  if (/\.jpeg$/i.test(url)) return url.replace(/\.jpeg$/i, ".jpg");
-  if (/\.jpg$/i.test(url)) return url.replace(/\.jpg$/i, ".jpeg");
+export function swapJpgJpeg(path: string): string | null {
+  if (/\.jpeg$/i.test(path)) return path.replace(/\.jpeg$/i, ".jpg");
+  if (/\.jpg$/i.test(path)) return path.replace(/\.jpg$/i, ".jpeg");
   return null;
 }

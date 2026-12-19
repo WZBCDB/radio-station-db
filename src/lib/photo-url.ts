@@ -1,9 +1,44 @@
 // Photos are hosted externally (e.g. Cloudflare R2) and referenced by filename only.
 const PHOTO_BASE_URL = process.env.NEXT_PUBLIC_PHOTO_BASE_URL ?? "";
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 
 export function getPhotoUrl(filename: string | null | undefined): string | null {
-  if (!filename || !PHOTO_BASE_URL) return null;
-  return `${PHOTO_BASE_URL.replace(/\/$/, "")}/${encodeURIComponent(filename)}`;
+  return getPhotoUrls(filename)[0] ?? null;
+}
+
+export function getPhotoUrls(filename: string | null | undefined): string[] {
+  if (!filename) return [];
+
+  const storagePath = encodeStoragePath(filename);
+  const urls: string[] = [];
+  if (PHOTO_BASE_URL) {
+    urls.push(`${PHOTO_BASE_URL.replace(/\/$/, "")}/${storagePath}`);
+  }
+  if (SUPABASE_URL) {
+    urls.push(
+      `${SUPABASE_URL.replace(/\/$/, "")}/storage/v1/object/public/media-photos/${storagePath}`
+    );
+  }
+  return urls;
+}
+
+function encodeStoragePath(path: string): string {
+  return path
+    .replace(/^\/+/, "")
+    .split("/")
+    .filter(Boolean)
+    .map(encodeURIComponent)
+    .join("/");
+}
+
+export function loadNextPhotoUrl(image: HTMLImageElement, urls: string[]): boolean {
+  const currentIndex = Number(image.dataset.photoUrlIndex ?? 0);
+  const nextUrl = urls[currentIndex + 1];
+  if (!nextUrl) return false;
+
+  image.dataset.photoUrlIndex = String(currentIndex + 1);
+  image.src = nextUrl;
+  return true;
 }
 
 // Source spreadsheets aren't consistent about .jpg vs .jpeg for the same photo;

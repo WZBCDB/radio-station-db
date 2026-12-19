@@ -14,7 +14,7 @@ export default function BoxDots({ letter, size = "md", colors }: BoxDotsProps) {
 
   return (
     <span className="inline-flex items-center gap-1.5">
-      <span className="font-bold text-white">{letter}</span>
+      <span className="font-bold text-white" style={{ textTransform: "none" }}>{letter}</span>
       {resolved.map((c, i) => (
         <span
           key={i}

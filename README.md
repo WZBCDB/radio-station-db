@@ -176,8 +176,14 @@ The bulk import feature accepts CSV files with the following columns:
 | Genre | `genres` | Comma-separated, optional |
 | Condition | `condition` | mint, near-mint, excellent, good, fair, poor |
 | Notes | `notes` | Optional |
+| Photos | `photo_filename` | Optional filename or relative Cloudflare/Supabase object path |
 
 Media type and box location are set during import for the entire batch.
+
+For photos stored in a folder, enter its relative object path in the import dialog's
+**Photo folder path** field, such as `D2 orange red purple/fixed`. The importer stores
+`D2 orange red purple/fixed/IMG_2366 4.jpg`; the app preserves folder paths when it
+builds the Cloudflare R2 URL and falls back to the public Supabase `media-photos` bucket.
 
 ## Security
 

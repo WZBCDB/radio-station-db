@@ -85,6 +85,7 @@ export default function ImportModal({ onClose, boxes }: ImportModalProps) {
   const [mapping, setMapping] = useState<ColumnMapping>({});
   const [defaultMediaType, setDefaultMediaType] = useState<string>("vinyl");
   const [boxLetter, setBoxLetter] = useState<string>("");
+  const [photoFolder, setPhotoFolder] = useState<string>("");
   const [noHeaderRow, setNoHeaderRow] = useState(false);
   const [importing, setImporting] = useState(false);
   const [result, setResult] = useState<{ imported: number; skipped: number } | null>(null);
@@ -185,6 +186,14 @@ export default function ImportModal({ onClose, boxes }: ImportModalProps) {
     // Apply default media type if not mapped or empty
     if (!mapped.media_type && defaultMediaType) {
       mapped.media_type = defaultMediaType;
+    }
+
+    if (mapped.photo_filename && photoFolder.trim()) {
+      const filename = String(mapped.photo_filename).replace(/^\/+/, "");
+      if (!filename.includes("/")) {
+        const folder = photoFolder.trim().replace(/^\/+|\/+$/g, "");
+        mapped.photo_filename = `${folder}/${filename}`;
+      }
     }
 
     return mapped;
@@ -323,6 +332,22 @@ export default function ImportModal({ onClose, boxes }: ImportModalProps) {
                   </div>
                 ) : null;
               })()}
+            </div>
+
+            <div className="mb-5">
+              <label className="block mb-1.5 text-sm font-semibold text-white/80">
+                Photo folder path
+              </label>
+              <input
+                type="text"
+                value={photoFolder}
+                onChange={(e) => setPhotoFolder(e.target.value)}
+                placeholder="Optional, e.g. D2 orange red purple/fixed"
+                className="w-full p-2.5 bg-white/90 border-2 border-white/30 rounded-md text-sm text-gray-900 focus:outline-none focus:border-bc-gold"
+              />
+              <p className="mt-1.5 text-xs text-white/50">
+                Applied before each bare photo filename. Leave blank when the spreadsheet already contains full paths.
+              </p>
             </div>
 
             {/* No-header-row toggle — some box sheets start directly with data */}

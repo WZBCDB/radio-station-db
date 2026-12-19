@@ -64,7 +64,7 @@ export default function ManageBoxes({ onClose }: ManageBoxesProps) {
     const c = newColors.map((i) => PALETTE[i]);
     const nextOrder = boxes.length > 0 ? Math.max(...boxes.map((b) => b.sort_order)) + 1 : 1;
     const { error } = await supabase.from("boxes").insert({
-      name: newName.trim().toUpperCase(),
+      name: newName.trim(),
       color1_name: c[0].name,
       color1_hex: c[0].hex,
       color2_name: c[1].name,
@@ -103,7 +103,7 @@ export default function ManageBoxes({ onClose }: ManageBoxesProps) {
   }
 
   async function handleRename(box: Box) {
-    const name = editingName.trim().toUpperCase();
+    const name = editingName.trim();
     if (!name || name === box.name) {
       cancelEditing();
       return;
@@ -196,7 +196,7 @@ export default function ManageBoxes({ onClose }: ManageBoxesProps) {
             <div className="mt-3 flex items-center gap-2">
               <span className="text-white/60 text-xs">Preview:</span>
               <BoxDots
-                letter={newName.trim().toUpperCase()}
+                letter={newName.trim()}
                 colors={newColors.map((i) => PALETTE[i])}
               />
             </div>

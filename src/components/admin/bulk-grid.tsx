@@ -28,7 +28,8 @@ export default function BulkGrid({ media, selected, onToggle }: BulkGridProps) {
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
       {media.map((item) => {
         const isSelected = selected.has(item.id);
-        const cover = item.photos?.find((p) => p.photo_type === "cover");
+        // Prefer a photo tagged as cover, but fall back to any uploaded photo
+        const cover = item.photos?.find((p) => p.photo_type === "cover") ?? item.photos?.[0];
 
         return (
           <div

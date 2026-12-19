@@ -4,7 +4,7 @@ import type { Media, Box } from "@/lib/types";
 import BoxDots from "@/components/box-dots";
 import GenreTag from "@/components/genre-tag";
 import { boxToColors } from "@/lib/box-colors";
-import { getPhotoUrl, swapJpgJpeg } from "@/lib/photo-url";
+import { getPhotoUrls, loadNextPhotoUrl, swapJpgJpeg } from "@/lib/photo-url";
 
 const TYPE_LABELS: Record<string, string> = {
   vinyl: "Vinyl",
@@ -30,7 +30,8 @@ export default function MediaCard({
   boxes,
 }: MediaCardProps) {
   const cover = item.photos?.find((p) => p.photo_type === "cover") ?? item.photos?.[0];
-  const photoUrl = getPhotoUrl(item.photo_filename) ?? cover?.url;
+  const photoUrls = getPhotoUrls(item.photo_filename);
+  const photoUrl = photoUrls[0] ?? cover?.url;
 
   return (
     <div
@@ -44,13 +45,14 @@ export default function MediaCard({
           className="w-full h-56 object-cover"
           onError={(e) => {
             const img = e.currentTarget;
-            if (img.dataset.fallbackTried) {
+            if (loadNextPhotoUrl(img, photoUrls)) return;
+            if (img.dataset.extensionFallbackTried) {
               img.style.display = "none";
               return;
             }
             const alt = swapJpgJpeg(img.src);
             if (alt) {
-              img.dataset.fallbackTried = "1";
+              img.dataset.extensionFallbackTried = "1";
               img.src = alt;
             } else {
               img.style.display = "none";
